@@ -3,6 +3,7 @@ using EventoWeb.Comum.Negocio.Entidades.IntegracaoFinanceira;
 using EventoWeb.Comum.Negocio.Repositorios;
 using EventoWeb.Comum.Negocio.Servicos;
 using EventoWeb.Comum.Negocio.Servicos.IntegracaoFinanceira;
+using EventoWeb.Comum.Negocio.Servicos.Notificacoes.RegistrosIntegracao;
 using EventoWeb.Comum.Persistencia.Integracoes.Asaas;
 using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Logging;
@@ -16,17 +17,21 @@ namespace EventoWebIntegracaoFinanceira
         private readonly IContexto _contexto;
         private readonly IPersistencia<Conta> _contas;
         private readonly IRegistrosIntegracoesFinanceiras _registros;
+        private readonly SrvNotificacaoCobrancaRecebida _SrvNotificacaoCobrancaRecebida;
 
         public IntegracaoFinanceiraHostedService(
             ILogger<IntegracaoFinanceiraHostedService> logger,
             IContexto contexto,
             IPersistencia<Conta> contas,
-            IRegistrosIntegracoesFinanceiras registrosIntegracao)
+            IRegistrosIntegracoesFinanceiras registrosIntegracao,
+            SrvNotificacaoCobrancaRecebida srvNotificacaoCobrancaRecebida
+            )
         {
             _logger = logger;
             _contexto = contexto;
             _contas = contas;
             _registros = registrosIntegracao;
+            _SrvNotificacaoCobrancaRecebida = srvNotificacaoCobrancaRecebida;
         }
 
         protected override async Task ExecuteAsync(CancellationToken stoppingToken)
@@ -54,9 +59,10 @@ namespace EventoWebIntegracaoFinanceira
                                         { EnumIntegracaoExterna.Asaas, new IntegracaoFinanceiraAsaas() }
                                    },
                                     _registros,
-                                    _contas);
+                                    _contas,
+                                    _SrvNotificacaoCobrancaRecebida);
 
-                                await servico.Atualizar(registro);
+                                await servico.Atualizar(registro);                                
                             }
                             catch (Exception ex)
                             {
@@ -66,13 +72,15 @@ namespace EventoWebIntegracaoFinanceira
                                 _logger.LogError(ex, "Erro na integração Id={Id}", registro.Id);
                             }
                             
-                            _contexto.SalvarTransacao();
+                            _contexto.SalvarTransacao();                            
                         }
                         catch (Exception ex)
                         {
                             _contexto.CancelarTransacao();
                             _logger.LogError(ex, "Erro na transação para notificação Id={Id}", registro.Id);
                         }
+
+                        await Task.Delay(1000, stoppingToken);
                     }
                 }
                 catch (Exception ex)

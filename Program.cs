@@ -1,4 +1,6 @@
 ﻿using EventoWeb.Comum.Negocio.Repositorios;
+using EventoWeb.Comum.Negocio.Servicos.IntegracaoFinanceira;
+using EventoWeb.Comum.Negocio.Servicos.Notificacoes.RegistrosIntegracao;
 using EventoWeb.Comum.Persistencia.Mapeamentos;
 using EventoWeb.Comum.Persistencia.Repositorios;
 using Microsoft.Extensions.Configuration;
@@ -46,8 +48,10 @@ builder.Services.AddScoped((provider) => {
 builder.Services.AddScoped<IContexto>(p => p.GetRequiredService<ContextoNH>());
 builder.Services.AddScoped(p => p.GetRequiredService<ContextoNH>().RegistrosIntegracoesFinanceiras);
 builder.Services.AddScoped(p => p.GetRequiredService<ContextoNH>().Contas);
+builder.Services.AddScoped(p => p.GetService<ContextoNH>()!.ModelosMensagemNotificacao);
+builder.Services.AddScoped(p => p.GetService<ContextoNH>()!.MensagensNotificacao);
+builder.Services.AddScoped<SrvNotificacaoCobrancaRecebida>();
 
-builder.Services.AddTransient(p => p.GetService<ContextoNH>()!.MensagensNotificacao);
 
 builder.Services.AddHostedService<EventoWebIntegracaoFinanceira.IntegracaoFinanceiraHostedService>();
 
